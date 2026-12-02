@@ -1,0 +1,115 @@
+VERSION ""
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: Engine Controller
+
+BO_ 2364539904 EEC1: 8 Engine
+ SG_ EngineTorqueMode : 0|4@1+ (1.0,0.0) [0.0|15.0] "" Controller
+ SG_ ActualEnginePercentTorque : 4|12@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ DriversDemandPercentTorque : 16|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ ActualEnginePercentTorque2 : 24|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ EngineSpeed : 32|16@1+ (0.125,0.0) [0.0|8031.875] "rpm" Controller
+ SG_ EngineControlSourceAddress : 48|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
+ SG_ EngineStarterMode : 56|4@1+ (1.0,0.0) [0.0|15.0] "" Controller
+ SG_ EngineDemandPercentTorque : 60|4@1+ (1.0,-125.0) [-125.0|-110.0] "%" Controller
+
+BO_ 2364539648 EEC2: 8 Engine
+ SG_ AcceleratorPedalPosition1 : 0|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ EnginePercentLoadCurrent : 8|8@1+ (1.0,0.0) [0.0|250.0] "%" Controller
+ SG_ RemoteAcceleratorPedal : 16|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ AcceleratorPedalPosition2 : 24|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ AcceleratorPedalLowIdle : 32|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ AcceleratorPedalKickdown : 34|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ RoadSpeedLimitStatus : 48|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+
+BO_ 2365513472 EEC3: 8 Engine
+ SG_ NominalFrictionPercentTorque : 0|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ DesiredOperatingSpeed : 8|16@1+ (0.125,0.0) [0.0|8031.875] "rpm" Controller
+ SG_ OperatingSpeedAsymmetry : 24|8@1+ (1.0,0.0) [-125.0|125.0] "%" Controller
+ SG_ EstimatedParasiticLosses : 32|16@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+
+BO_ 2365517312 ET1: 8 Engine
+ SG_ EngineCoolantTemperature : 0|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
+ SG_ FuelTemperature : 8|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
+ SG_ EngineOilTemperature : 16|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+ SG_ TurbochargerOilTemperature : 32|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+ SG_ EngineIntercoolerTemp : 48|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
+ SG_ EngineOilPressure : 56|8@1+ (4.0,0.0) [0.0|1000.0] "kPa" Controller
+
+BO_ 2365517568 EFL_P1: 8 Engine
+ SG_ FuelDeliveryPressure : 0|8@1+ (4.0,0.0) [0.0|1000.0] "kPa" Controller
+ SG_ CrankcaseBlowbyPressure : 8|8@1+ (0.05,0.0) [0.0|12.75] "kPa" Controller
+ SG_ EngineOilLevel : 16|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ EngineOilPressure2 : 24|8@1+ (4.0,0.0) [0.0|1000.0] "kPa" Controller
+ SG_ CrankcasePressure : 32|16@1+ (0.0078125,-250.0) [-250.0|251.99] "kPa" Controller
+ SG_ CoolantPressure : 48|8@1+ (2.0,0.0) [0.0|500.0] "kPa" Controller
+ SG_ CoolantLevel : 56|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+
+BO_ 2365518336 LFE: 8 Engine
+ SG_ EngineFuelRate : 0|16@1+ (0.05,0.0) [0.0|3212.75] "L/h" Controller
+ SG_ InstantaneousFuelEconomy : 16|16@1+ (0.001953125,0.0) [0.0|125.0] "km/L" Controller
+ SG_ AverageFuelEconomy : 32|16@1+ (0.001953125,0.0) [0.0|125.0] "km/L" Controller
+
+BO_ 2566845696 AMB: 8 Engine
+ SG_ AmbientAirTemperature : 0|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+ SG_ EngineAirInletTemperature : 16|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
+ SG_ EngineExhaustGasTemperature : 24|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+
+BO_ 2566847488 DD: 8 Engine
+ SG_ FuelLevel : 0|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+
+BO_ 2566846208 VES: 8 Engine
+ SG_ BatteryPotential : 0|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
+ SG_ KeyswitchBatteryPotential : 16|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
+
+BO_ 2566834688 DM1: 8 Engine
+ SG_ LampStatus : 0|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
+ SG_ FlashStatus : 8|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
+ SG_ SuspectParameter : 16|19@1+ (1.0,0.0) [0.0|524287.0] "" Controller
+ SG_ FailureModeID : 35|5@1+ (1.0,0.0) [0.0|31.0] "" Controller
+ SG_ OccurrenceCount : 40|7@1+ (1.0,0.0) [0.0|127.0] "" Controller
+ SG_ SPNConversion : 47|1@1+ (1.0,0.0) [0.0|1.0] "" Controller
+
+BA_DEF_ BO_  "VFrameFormat" ENUM  "StandardCAN","ExtendedCAN","reserved","J1939PG";
+BA_DEF_DEF_  "VFrameFormat" "J1939PG";
+BA_ "VFrameFormat" BO_ 2364539904 3;
+BA_ "VFrameFormat" BO_ 2364539648 3;
+BA_ "VFrameFormat" BO_ 2365513472 3;
+BA_ "VFrameFormat" BO_ 2365517312 3;
+BA_ "VFrameFormat" BO_ 2365517568 3;
+BA_ "VFrameFormat" BO_ 2365518336 3;
+BA_ "VFrameFormat" BO_ 2566845696 3;
+BA_ "VFrameFormat" BO_ 2566847488 3;
+BA_ "VFrameFormat" BO_ 2566846208 3;
+BA_ "VFrameFormat" BO_ 2566834688 3;

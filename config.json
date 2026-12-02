@@ -1,0 +1,61 @@
+{
+  "profile": "50hz",
+
+  "engine": {
+    "rated_rpm": 1500.0,
+    "idle_rpm": 800.0,
+    "crank_rpm": 220.0,
+    "crank_time_s": 1.2,
+    "idle_time_s": 3.0,
+    "cooldown_time_s": 8.0,
+    "rpm_accel": 1400.0,
+    "rpm_decel": 1000.0,
+    "load_rate": 45.0,
+
+    "ambient_c": 25.0,
+    "coolant_rated_c": 82.0,
+    "oil_rated_c": 96.0,
+    "fuel_c": 30.0,
+    "inlet_c": 30.0,
+    "intercooler_c": 35.0,
+    "turbo_oil_c": 90.0,
+    "exhaust_c": 320.0,
+
+    "oil_press_idle_kpa": 180.0,
+    "oil_press_rated_kpa": 420.0,
+    "fuel_rate_idle_lph": 1.8,
+    "fuel_rate_rated_lph": 42.0,
+    "fuel_delivery_kpa": 350.0,
+    "coolant_press_kpa": 90.0,
+    "crankcase_kpa": 0.4,
+
+    "fuel_level_pct": 75.0,
+    "coolant_level_pct": 90.0,
+    "oil_level_pct": 80.0,
+
+    "battery_v": 13.8,
+
+    "coolant_warn_c": 98.0,
+    "oil_press_warn_kpa": 120.0,
+
+    "friction_pct": 10.0,
+    "seed": 1234
+  },
+
+  "rates_ms": {
+    "eec1": 50,
+    "eec2": 100,
+    "eec3": 500,
+    "et1": 1000,
+    "efl_p1": 500,
+    "lfe": 500,
+    "amb": 1000,
+    "dd": 1000,
+    "ves": 1000,
+    "dm1": 1000
+  },
+
+  "dm1_no_fault_byte": "0xFF",
+
+  "custom_frames": []
+}

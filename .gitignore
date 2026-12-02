@@ -1,0 +1,13 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Bus recordings (large, machine-specific)
+*.asc
+
+# PEAK PCAN-Basic runtime and SDK binaries: obtain from PEAK, never commit
+*.dll
+*.lib
+*.exe
+*.zip
+PCAN-Basic/
