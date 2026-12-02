@@ -59,23 +59,25 @@ NAMES = {
 
 def decode(pgn: int, data: bytes) -> str:
     """Decode with explicit not-available handling."""
-    if pgn == j.PGN_EEC1 and len(data) >= 6:
-        raw = int.from_bytes(data[4:6], "little")
+    if pgn == j.PGN_EEC1 and len(data) >= 5:
+        raw = int.from_bytes(data[3:5], "little")
         if raw >= 0xFFFE:
             return "engine speed = NOT AVAILABLE (0xFFFE)  <- panel shows Bad Data"
         return f"engine speed {raw * 0.125:.0f} rpm"
-    if pgn == j.PGN_EEC2 and len(data) >= 2:
-        return f"load {data[1]}%" if data[1] != 0xFF else "load = NOT AVAILABLE"
+    if pgn == j.PGN_EEC2 and len(data) >= 3:
+        return f"load {data[2]}%" if data[2] != 0xFF else "load = NOT AVAILABLE"
     if pgn == j.PGN_ET1 and len(data) >= 8:
         c = data[0]
         o = int.from_bytes(data[2:4], "little")
         return (f"coolant {'NA' if c == 0xFF else f'{c - 40}C'}  "
                 f"oil {'NA' if o >= 0xFFFE else f'{o * 0.03125 - 273:.0f}C'}")
-    if pgn == j.PGN_VES and len(data) >= 2:
-        return f"battery {int.from_bytes(data[0:2], 'little') * 0.05:.1f} V"
+    if pgn == j.PGN_VES and len(data) >= 6:
+        alt = int.from_bytes(data[2:4], "little") * 0.05
+        batt = int.from_bytes(data[4:6], "little") * 0.05
+        return f"alternator {alt:.1f} V  battery {batt:.1f} V"
     if pgn == j.PGN_DM1 and len(data) >= 2:
         return f"lamps 0x{data[0]:02X} flash 0x{data[1]:02X}"
-    if pgn == 0 and len(data) >= 2:
+    if pgn == j.PGN_TSC1 and len(data) >= 3:
         mode = data[0] & 0x03
         raw = int.from_bytes(data[1:3], "little")
         kind = {0: "torque", 1: "speed"}.get(mode, f"mode{mode}")

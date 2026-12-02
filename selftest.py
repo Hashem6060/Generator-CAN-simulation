@@ -37,7 +37,7 @@ for name, (pgn, prio, _want) in EXPECTED.items():
 
 # EEC1 encode -> decode
 data = j.build_eec1(1500.0, 60.0, 62.0, 0, 0, 9)
-rpm = ((data[5] << 8) | data[4]) * 0.125
+rpm = int.from_bytes(data[3:5], "little") * 0.125
 print(f"\nEEC1 rpm field -> {rpm:.0f} (want 1500)  {'ok' if abs(rpm - 1500) < 0.2 else 'BAD'}")
 fail += 0 if abs(rpm - 1500) < 0.2 else 1
 
@@ -54,14 +54,14 @@ print(f"EEC3 desired -> {ds:.0f} rpm (want 1500)  {'ok' if abs(ds - 1500) < 0.2 
 fail += 0 if abs(ds - 1500) < 0.2 else 1
 
 # AMB ambient air temperature (SPN 171, 16-bit)
-amb = j.build_amb(25.0, 30.0, 320.0)
-a = int.from_bytes(amb[0:2], "little") * 0.03125 - 273.0
+amb = j.build_amb(25.0, 30.0)
+a = int.from_bytes(amb[3:5], "little") * 0.03125 - 273.0
 print(f"AMB ambient -> {a:.1f}C (want 25)  {'ok' if abs(a - 25) < 0.1 else 'BAD'}")
 fail += 0 if abs(a - 25) < 0.1 else 1
 
 # VES battery potential (SPN 168, 16-bit, 0.05 V/bit)
-ves = j.build_ves(27.6)
-bv = int.from_bytes(ves[0:2], "little") * 0.05
+ves = j.build_ves(27.6, 13.8)
+bv = int.from_bytes(ves[4:6], "little") * 0.05
 print(f"VES battery -> {bv:.2f}V (want 27.60)  {'ok' if abs(bv - 27.6) < 0.06 else 'BAD'}")
 fail += 0 if abs(bv - 27.6) < 0.06 else 1
 
@@ -95,6 +95,43 @@ for _ in range(4000):
     m.update(0.01)
 print(f"after stop 40s: state={m.state.value} rpm={m.rpm:.0f}")
 fail += 0 if m.state == State.OFF and m.rpm == 0 else 1
+
+# TSC1 speed command (SPN 898): bytes 2-3, 0.125 rpm/bit
+tsc1 = j.build_tsc1(1500.0)
+tsc_rpm = int.from_bytes(tsc1[1:3], "little") * 0.125
+print(f"TSC1 speed -> {tsc_rpm:.0f} rpm (want 1500)  {'ok' if abs(tsc_rpm - 1500) < 0.2 else 'BAD'}")
+fail += 0 if abs(tsc_rpm - 1500) < 0.2 else 1
+
+# battery: charge voltage while running; rest voltage with alternator fault
+bm = EngineModel(EngineConfig(battery_rest_v=12.6, cranking_v=9.0, charge_v=13.8))
+bm.force_run(load_pct=0.0)
+for _ in range(2000):
+    bm.update(0.01)
+print(f"battery running -> {bm.battery_v:.2f} V, alternator {bm.alternator_v():.2f} V (want 13.80)")
+fail += 0 if abs(bm.battery_v - 13.8) < 0.05 and bm.alternator_v() == 13.8 else 1
+fm = EngineModel(EngineConfig(battery_rest_v=12.6, cranking_v=9.0, charge_v=13.8, alternator_ok=False))
+fm.force_run(load_pct=0.0)
+for _ in range(2000):
+    fm.update(0.01)
+print(f"alternator fault -> battery {fm.battery_v:.2f} V (want 12.60)")
+fail += 0 if abs(fm.battery_v - 12.6) < 0.05 and fm.alternator_v() == 0.0 else 1
+
+# fuel: empty tank stops a running engine and refuses start
+em = EngineModel(EngineConfig(fuel_tank_l=0.5, fuel_level_pct=1.0))
+em.force_run(load_pct=0.0)
+for _ in range(1000):
+    em.update(0.01)
+print(f"fuel empty -> state={em.state.value} fuel={em.cfg.fuel_level_pct:.2f}% (want off, 0%)")
+fail += 0 if em.state == State.OFF and em.cfg.fuel_level_pct == 0.0 else 1
+em.start()
+fail += 0 if em.state == State.OFF else 1
+
+# coolant override above shutdown -> DM1 red stop, SPN 110 FMI 0 first
+om = EngineModel(EngineConfig(coolant_override_on=True, coolant_override_c=110.0))
+om.update(0.01)
+lamps, dtcs = om.dm1()
+print(f"coolant 110 C -> lamps 0x{lamps:02X} dtc {dtcs[:1]} (want 0x14, (110, 0, 1))")
+fail += 0 if lamps == 0x14 and dtcs[:1] == [(110, 0, 1)] else 1
 
 print("\nRESULT:", "PASS" if fail == 0 else f"{fail} FAILURES")
 raise SystemExit(1 if fail else 0)

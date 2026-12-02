@@ -113,6 +113,9 @@ python gui.py
   governor set and ±50 rpm. Same behavior as the CLI keys in section 5.
 - Transmit runs only while connected. On a tick error the GUI disconnects and
   logs the error instead of retrying every tick.
+- **Fuel and battery**: fuel burns down while running. An empty tank stops the engine and blocks start. Battery sits at `battery_rest_v` when off, rises to `charge_v` while running, and drops to `cranking_v` during crank.
+- **Coolant override**: `coolant_override_on` forces coolant to `coolant_override_c`. At or above `coolant_shutdown_c` the DM1 red stop lamp and SPN 110 FMI 0 are set.
+- Boolean parameters take `true` / `false`.
 
 ## 5. Live keys (sim mode)
 
@@ -129,19 +132,24 @@ python gui.py
 
 | PGN | Name | Period | Key signals |
 |-----|------|--------|-------------|
-| 61444 | EEC1 | 50 ms | Engine speed (SPN 190), torque, starter mode |
-| 61443 | EEC2 | 100 ms | Engine percent load (SPN 92) |
+| 61444 | EEC1 | 50 ms | Demand byte 2 (SPN 512), actual torque byte 3 (SPN 513), engine speed bytes 4–5 (SPN 190, 0.125 rpm), starter mode byte 7 |
+| 61443 | EEC2 | 100 ms | Pedal byte 2 (SPN 91), engine percent load byte 3 (SPN 92) |
 | 65247 | EEC3 | 500 ms | Nominal friction, desired operating speed |
 | 65262 | ET1 | 1000 ms | Coolant temp, oil temp, oil pressure |
 | 65263 | EFL/P1 | 500 ms | Oil pressure, fuel delivery, levels |
 | 65266 | LFE | 500 ms | Engine fuel rate |
-| 65269 | AMB | 1000 ms | Ambient / inlet / exhaust temp |
-| 65276 | DD | 1000 ms | Fuel level |
-| 65271 | VES | 1000 ms | Battery voltage (SPN 168) |
-| 65226 | DM1 | 1000 ms | Lamp status + active DTCs |
+| 65269 | AMB | 1000 ms | Ambient air bytes 4–5 (SPN 171), engine inlet air byte 6 (SPN 172) |
+| 65276 | DD | 1000 ms | Fuel level byte 2 (SPN 96) |
+| 65271 | VES | 1000 ms | Alternator voltage bytes 3–4 (SPN 167), battery bytes 5–6 (SPN 168), switched battery bytes 7–8 (SPN 158) |
+| 65226 | DM1 | 1000 ms | Lamp status + DTCs; DSE-class red/amber rules (coolant, oil, fuel, battery) |
 
 The simulator also answers **Request (PGN 59904)** for any of the above, and
 can emit an **Address Claimed (PGN 60928)** frame.
+
+### Received: TSC1 (speed command)
+
+The controller sends TSC1 to the engine address. Byte 1 bits 1–2 = override control mode (1 = speed). SPN 898 = bytes 2–3, little-endian, 0.125 rpm/bit; `0xFFFF` = not available. The simulator sets the governor from it, clamped to idle … rated × 1.10.
+
 
 ## 7. Configuration
 
@@ -149,13 +157,22 @@ can emit an **Address Claimed (PGN 60928)** frame.
 oil pressure curve, fuel map, DM1 thresholds, and per-PGN transmit periods.
 Edit and rerun — no code change needed.
 
+Generator-controller inputs (all `EngineConfig` fields, also settable in the GUI):
+
+| key | meaning |
+|---|---|
+| `fuel_level_pct`, `fuel_tank_l`, `fuel_low_pct` | tank level, capacity, DM1 amber threshold |
+| `battery_rest_v`, `cranking_v`, `charge_v`, `battery_low_v`, `battery_high_v` | battery voltage per engine state; DM1 amber thresholds |
+| `alternator_ok` | false = alternator fault; battery stays at rest voltage |
+| `coolant_shutdown_c`, `coolant_override_on`, `coolant_override_c` | DM1 red stop threshold; forced coolant temperature |
+
 `--profile 50hz|60hz` overrides `rated_rpm` to 1500 / 1800.
 
 ## 8. DBC
 
 `genset.dbc` (regenerate with `python make_dbc.py`) loads into PCAN-View,
 CANoe, BUSMASTER, SavvyCAN or any Vector-DBC tool so received frames decode to
-engineering units.
+engineering units. It covers every PGN the simulator transmits plus TSC1, the speed command the controller sends.
 
 ## 9. Verification
 
@@ -229,4 +246,6 @@ genset_can_sim/
 - Source address is configurable with `--sa 0xNN` if the controller expects a
   specific engine address — check what its `Request`/`TSC1` destination byte
   says before guessing.
+- Charge alternator: DSE controllers read the D+ charge input hardwired, not over J1939. SPN 167 carries the simulated alternator voltage only; it does not drive D+.
+- DM1 sends only the first active DTC (red stop first). Multi-DTC is not implemented.
 

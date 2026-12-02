@@ -93,11 +93,11 @@ def build_frame(pgn: int, model: EngineModel, sa: int,
     if pgn == j.PGN_LFE:
         return j.J1939Frame(3, pgn, sa, j.build_lfe(model.fuel_rate_lph()))
     if pgn == j.PGN_AMB:
-        return j.J1939Frame(6, pgn, sa, j.build_amb(c.ambient_c, c.inlet_c, c.exhaust_c))
+        return j.J1939Frame(6, pgn, sa, j.build_amb(c.ambient_c, c.inlet_c))
     if pgn == j.PGN_DD:
         return j.J1939Frame(6, pgn, sa, j.build_dd(c.fuel_level_pct))
     if pgn == j.PGN_VES:
-        return j.J1939Frame(6, pgn, sa, j.build_ves(c.battery_v))
+        return j.J1939Frame(6, pgn, sa, j.build_ves(model.battery_v, model.alternator_v()))
     if pgn == j.PGN_DM1:
         lamps, dtcs = model.dm1()
         return j.J1939Frame(6, pgn, sa, j.build_dm1(lamps, dtcs, no_fault_byte))
@@ -377,10 +377,10 @@ def handle_rx(link: Link, model: EngineModel, sa: int, args: argparse.Namespace,
         _pr, pgn, src, da = j.unpack_id(msg.arbitration_id)
 
         # TSC1 (PGN 0) — torque/speed control. DSE8610 commands engine speed here.
-        if pgn == 0 and len(msg.data) >= 2:
-            mode = msg.data[0] & 0x03          # 1 = speed control
-            raw = msg.data[1]
-            if mode == 1 and raw != 0xFF:
+        if pgn == j.PGN_TSC1 and len(msg.data) >= 3:
+            mode = msg.data[0] & 0x03                       # SPN 695, 1 = speed control
+            raw = int.from_bytes(msg.data[1:3], "little")   # SPN 898, bytes 2-3, 0.125 rpm/bit
+            if mode == 1 and raw != 0xFFFF:
                 target = raw * 0.125
                 if target > 50.0:
                     model.set_governor(target)

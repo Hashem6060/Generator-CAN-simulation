@@ -30,6 +30,7 @@ PGN_VES = 65271         # 0xFEF7  Vehicle Electrical System (battery voltage)
 PGN_VDS = 65217         # 0xFEC1  Vehicle Distance
 PGN_REQUEST = 59904     # 0xEA00  Request
 PGN_ADDR_CLAIM = 60928  # 0xEE00  Address Claimed
+PGN_TSC1 = 0            # 0x0000  Torque/Speed Control 1 (DSE -> engine)
 
 SA_ENGINE = 0x00        # J1939 source address 0 = Engine #1
 SA_BROADCAST = 0xFF
@@ -104,33 +105,40 @@ def _le(value: int, nbytes: int) -> bytes:
 # --------------------------------------------------------------------------- #
 # Frame builders — each returns the 8-byte CAN payload
 # --------------------------------------------------------------------------- #
+def build_tsc1(speed_rpm: float | None, mode: int = 1) -> bytes:
+    """PGN 0 — Torque/Speed Control 1, sent to the engine. SAE J1939-71.
+    Byte 1 bits 1-2: override control mode (SPN 695, 1 = speed control).
+    Bytes 2-3: requested speed (SPN 898, 0.125 rpm/bit, 0xFFFF = not available).
+    """
+    b = bytearray(b"\xFF" * 8)
+    b[0] = 0xFC | (mode & 0x03)          # bits 3-8 (SPN 696, 897) unused: all ones
+    b[1:3] = (_le(encode(speed_rpm, 0.125, 0.0, 16), 2)
+              if speed_rpm is not None else b"\xFF\xFF")
+    return bytes(b)
+
+
 def build_eec1(rpm: float, actual_torque_pct: float, demand_torque_pct: float,
                starter_mode: int = 0, src_addr: int = SA_ENGINE,
                torque_mode: int = 0) -> bytes:
-    """PGN 61444 — Electronic Engine Controller 1.  Engine speed = SPN 190."""
+    """PGN 61444 — Electronic Engine Controller 1. SAE J1939-71 byte positions."""
     b = bytearray(8)
-    tq415 = encode(actual_torque_pct, 1.0, -125.0, 12)          # SPN 415, 12 bit
-    b[0] = (torque_mode & 0x0F) | ((tq415 & 0x0F) << 4)         # SPN 899 | SPN 415 low
-    b[1] = (tq415 >> 4) & 0xFF                                  # SPN 415 high
-    b[2] = encode(demand_torque_pct, 1.0, -125.0, 8)            # SPN 512
-    b[3] = encode(actual_torque_pct, 1.0, -125.0, 8)            # SPN 513
-    b[4:6] = _le(encode(rpm, 0.125, 0.0, 16), 2)                # SPN 190, 0.125 rpm/bit
-    b[6] = src_addr & 0xFF                                      # SPN 1483
-    b[7] = (starter_mode & 0x0F) | ((encode(demand_torque_pct, 1.0, -125.0, 4) & 0x0F) << 4)
+    b[0] = 0xF0 | (torque_mode & 0x0F)                  # SPN 899 bits 1-4
+    b[1] = encode(demand_torque_pct, 1.0, -125.0, 8)    # SPN 512 driver's demand, byte 2
+    b[2] = encode(actual_torque_pct, 1.0, -125.0, 8)    # SPN 513 actual torque, byte 3
+    b[3:5] = _le(encode(rpm, 0.125, 0.0, 16), 2)        # SPN 190 engine speed, bytes 4-5
+    b[5] = src_addr & 0xFF                              # SPN 1483, byte 6
+    b[6] = 0xF0 | (starter_mode & 0x0F)                # SPN 1675 bits 1-4, byte 7
+    b[7] = encode(demand_torque_pct, 1.0, -125.0, 8)    # SPN 2432 engine demand, byte 8
     return bytes(b)
 
 
 def build_eec2(pedal_pct: float, load_pct: float) -> bytes:
-    """PGN 61443 — Electronic Engine Controller 2.  Engine load = SPN 92."""
-    b = bytearray(8)
-    b[0] = encode(pedal_pct, 0.4, 0.0, 8)      # SPN 91  accelerator pedal position 1
-    b[1] = encode(load_pct, 1.0, 0.0, 8)       # SPN 92  engine percent load
-    b[2] = encode(0.0, 0.4, 0.0, 8)            # SPN 974 remote accelerator pedal
-    b[3] = encode(pedal_pct, 0.4, 0.0, 8)      # SPN 29  accelerator pedal position 2
-    b[4] = 0x00                                # low idle / kickdown switches off
-    b[5] = 0xFF
-    b[6] = 0x00                                # road speed limit status off
-    b[7] = 0xFF
+    """PGN 61443 — Electronic Engine Controller 2. SPN 91 = byte 2, SPN 92 = byte 3."""
+    b = bytearray(b"\xFF" * 8)
+    b[0] = 0x00                                # SPN 558/559/1437 switches off
+    b[1] = encode(pedal_pct, 0.4, 0.0, 8)      # SPN 91  accelerator pedal position 1
+    b[2] = encode(load_pct, 1.0, 0.0, 8)       # SPN 92  engine percent load
+    b[3] = encode(0.0, 0.4, 0.0, 8)            # SPN 974 remote accelerator pedal
     return bytes(b)
 
 
@@ -184,38 +192,33 @@ def build_lfe(fuel_rate_lph: float) -> bytes:
     return bytes(b)
 
 
-def build_amb(ambient_c: float, inlet_c: float, exhaust_c: float) -> bytes:
-    """PGN 65269 — Ambient Conditions."""
-    b = bytearray(8)
-    b[0:2] = _le(encode(ambient_c, 0.03125, -273.0, 16), 2)   # SPN 171, 16 bit
-    b[2] = encode(inlet_c, 1.0, -40.0, 8)                     # SPN 172
-    b[3:5] = _le(encode(exhaust_c, 0.03125, -273.0, 16), 2)   # SPN 173, 16 bit
-    b[5:8] = b"\xFF\xFF\xFF"
+def build_amb(ambient_c: float, inlet_c: float) -> bytes:
+    """PGN 65269 — Environmental conditions. SPN 171 = bytes 4-5, SPN 172 = byte 6."""
+    b = bytearray(b"\xFF" * 8)
+    b[3:5] = _le(encode(ambient_c, 0.03125, -273.0, 16), 2)   # SPN 171
+    b[5] = encode(inlet_c, 1.0, -40.0, 8)                      # SPN 172
     return bytes(b)
 
 
 def build_dd(fuel_level_pct: float) -> bytes:
-    """PGN 65276 — Dash Display."""
-    b = bytearray(8)
-    b[0] = encode(fuel_level_pct, 0.4, 0.0, 8)      # SPN 96
-    b[1:8] = b"\xFF" * 7
+    """PGN 65276 — Dash Display. SPN 96 fuel level = byte 2."""
+    b = bytearray(b"\xFF" * 8)
+    b[1] = encode(fuel_level_pct, 0.4, 0.0, 8)                 # SPN 96
     return bytes(b)
 
 
-def build_ves(battery_v: float, keyswitch_v: float | None = None) -> bytes:
+def build_ves(battery_v: float, alternator_v: float = 0.0) -> bytes:
     """
-    PGN 65271 — Vehicle Electrical System.
-
-    SPN 168 Battery Potential / Power Input 1 (bytes 1-2, 0.05 V/bit).
-    SPN 158 Keyswitch Battery Potential      (bytes 3-4, 0.05 V/bit).
-    This is the CAN-visible charging voltage; the DSE charge-alternator D+
-    input is a separate hardwired terminal and is NOT carried on J1939.
+    PGN 65271 — Vehicle Electrical Power. SAE J1939-71, 0.05 V/bit:
+      SPN 167 Alternator Potential   bytes 3-4 — CAN-visible charging voltage.
+      SPN 168 Electrical Potential   bytes 5-6 — battery voltage.
+      SPN 158 Battery Potential, Sw. bytes 7-8.
+    The DSE charge-alternator D+ input is hardwired and is NOT on J1939.
     """
-    b = bytearray(8)
-    b[0:2] = _le(encode(battery_v, 0.05, 0.0, 16), 2)              # SPN 168
-    kv = battery_v if keyswitch_v is None else keyswitch_v
-    b[2:4] = _le(encode(kv, 0.05, 0.0, 16), 2)                     # SPN 158
-    b[4:8] = b"\xFF\xFF\xFF\xFF"
+    b = bytearray(b"\xFF" * 8)
+    b[2:4] = _le(encode(alternator_v, 0.05, 0.0, 16), 2)   # SPN 167
+    b[4:6] = _le(encode(battery_v, 0.05, 0.0, 16), 2)      # SPN 168
+    b[6:8] = _le(encode(battery_v, 0.05, 0.0, 16), 2)      # SPN 158
     return bytes(b)
 
 
@@ -274,19 +277,22 @@ def build_request(pgn: int, da: int = SA_BROADCAST, sa: int = 0x27) -> bytes:
 def decode(pgn: int, data: bytes) -> str:
     """Best-effort one-line decode of a received frame."""
     try:
-        if pgn == PGN_EEC1 and len(data) >= 6:
-            rpm = ((data[5] << 8) | data[4]) * 0.125
+        if pgn == PGN_EEC1 and len(data) >= 5:
+            rpm = int.from_bytes(data[3:5], "little") * 0.125
             return f"EEC1 rpm={rpm:.0f}"
-        if pgn == PGN_EEC2 and len(data) >= 2:
-            return f"EEC2 load={data[1]}%"
+        if pgn == PGN_TSC1 and len(data) >= 3:
+            return f"TSC1 mode={data[0] & 0x03} speed={int.from_bytes(data[1:3], 'little') * 0.125:.0f}"
+        if pgn == PGN_EEC2 and len(data) >= 3:
+            return f"EEC2 load={data[2]}%"
         if pgn == PGN_ET1 and len(data) >= 8:
             return f"ET1 coolant={data[0] - 40}C oilP={data[7] * 4}kPa"
         if pgn == PGN_EFL_P1 and len(data) >= 8:
             return f"EFL/P1 oilP={data[3] * 4}kPa"
         if pgn == PGN_LFE and len(data) >= 2:
             return f"LFE fuel={int.from_bytes(data[0:2], 'little') * 0.05:.1f}L/h"
-        if pgn == PGN_VES and len(data) >= 2:
-            return f"VES battery={int.from_bytes(data[0:2], 'little') * 0.05:.1f}V"
+        if pgn == PGN_VES and len(data) >= 6:
+            return (f"VES alt={int.from_bytes(data[2:4], 'little') * 0.05:.2f}V "
+                    f"batt={int.from_bytes(data[4:6], 'little') * 0.05:.2f}V")
         if pgn == PGN_DM1 and len(data) >= 8:
             return f"DM1 lamps=0x{data[0]:02X}"
         if pgn == PGN_REQUEST and len(data) >= 3:

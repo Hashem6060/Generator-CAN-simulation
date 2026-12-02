@@ -20,22 +20,20 @@ SA = j.SA_ENGINE
 MESSAGES = [
     ("EEC1", j.PGN_EEC1, 3, [
         ("EngineTorqueMode",            0,  4, 1.0,  0.0,  0.0,  15.0, ""),
-        ("ActualEnginePercentTorque",   4, 12, 1.0, -125.0, -125.0, 125.0, "%"),
-        ("DriversDemandPercentTorque", 16,  8, 1.0, -125.0, -125.0, 125.0, "%"),
-        ("ActualEnginePercentTorque2", 24,  8, 1.0, -125.0, -125.0, 125.0, "%"),
-        ("EngineSpeed",                32, 16, 0.125, 0.0, 0.0, 8031.875, "rpm"),
-        ("EngineControlSourceAddress", 48,  8, 1.0,  0.0,  0.0, 255.0, ""),
-        ("EngineStarterMode",          56,  4, 1.0,  0.0,  0.0,  15.0, ""),
-        ("EngineDemandPercentTorque",  60,  4, 1.0, -125.0, -125.0, -110.0, "%"),
+        ("DriversDemandPercentTorque",  8,  8, 1.0, -125.0, -125.0, 125.0, "%"),
+        ("ActualEnginePercentTorque",  16,  8, 1.0, -125.0, -125.0, 125.0, "%"),
+        ("EngineSpeed",                24, 16, 0.125, 0.0, 0.0, 8031.875, "rpm"),
+        ("EngineControlSourceAddress", 40,  8, 1.0,  0.0,  0.0, 255.0, ""),
+        ("EngineStarterMode",          48,  4, 1.0,  0.0,  0.0,  15.0, ""),
+        ("EngineDemandPercentTorque",  56,  8, 1.0, -125.0, -125.0, 125.0, "%"),
     ]),
     ("EEC2", j.PGN_EEC2, 3, [
-        ("AcceleratorPedalPosition1",   0, 8, 0.4, 0.0, 0.0, 100.0, "%"),
-        ("EnginePercentLoadCurrent",    8, 8, 1.0, 0.0, 0.0, 250.0, "%"),
-        ("RemoteAcceleratorPedal",     16, 8, 0.4, 0.0, 0.0, 100.0, "%"),
-        ("AcceleratorPedalPosition2",  24, 8, 0.4, 0.0, 0.0, 100.0, "%"),
-        ("AcceleratorPedalLowIdle",    32, 2, 1.0, 0.0, 0.0,   3.0, ""),
-        ("AcceleratorPedalKickdown",   34, 2, 1.0, 0.0, 0.0,   3.0, ""),
-        ("RoadSpeedLimitStatus",       48, 2, 1.0, 0.0, 0.0,   3.0, ""),
+        ("AcceleratorPedalLowIdle",     0, 2, 1.0, 0.0, 0.0, 3.0, ""),
+        ("AcceleratorPedalKickdown",    2, 2, 1.0, 0.0, 0.0, 3.0, ""),
+        ("RoadSpeedLimitStatus",        4, 2, 1.0, 0.0, 0.0, 3.0, ""),
+        ("AcceleratorPedalPosition1",   8, 8, 0.4, 0.0, 0.0, 100.0, "%"),
+        ("EnginePercentLoadCurrent",   16, 8, 1.0, 0.0, 0.0, 250.0, "%"),
+        ("RemoteAcceleratorPedal",     24, 8, 0.4, 0.0, 0.0, 100.0, "%"),
     ]),
     ("EEC3", j.PGN_EEC3, 3, [
         ("NominalFrictionPercentTorque", 0, 8, 1.0, -125.0, -125.0, 125.0, "%"),
@@ -66,16 +64,16 @@ MESSAGES = [
         ("AverageFuelEconomy",          32, 16, 0.001953125, 0.0, 0.0, 125.0, "km/L"),
     ]),
     ("AMB", j.PGN_AMB, 6, [
-        ("AmbientAirTemperature",        0, 16, 0.03125, -273.0, -273.0, 1735.0, "degC"),
-        ("EngineAirInletTemperature",   16, 8, 1.0, -40.0, -40.0, 210.0, "degC"),
-        ("EngineExhaustGasTemperature", 24, 16, 0.03125, -273.0, -273.0, 1735.0, "degC"),
+        ("AmbientAirTemperature",      32, 16, 0.03125, -273.0, -273.0, 1735.0, "degC"),
+        ("EngineAirInletTemperature",  48,  8, 1.0, -40.0, -40.0, 210.0, "degC"),
     ]),
     ("DD", j.PGN_DD, 6, [
-        ("FuelLevel", 0, 8, 0.4, 0.0, 0.0, 100.0, "%"),
+        ("FuelLevel", 8, 8, 0.4, 0.0, 0.0, 100.0, "%"),
     ]),
     ("VES", j.PGN_VES, 6, [
-        ("BatteryPotential",         0, 16, 0.05, 0.0, 0.0, 3212.75, "V"),
-        ("KeyswitchBatteryPotential", 16, 16, 0.05, 0.0, 0.0, 3212.75, "V"),
+        ("AlternatorPotential",       16, 16, 0.05, 0.0, 0.0, 3212.75, "V"),
+        ("ElectricalPotential",       32, 16, 0.05, 0.0, 0.0, 3212.75, "V"),
+        ("BatteryPotentialSwitched",  48, 16, 0.05, 0.0, 0.0, 3212.75, "V"),
     ]),
     ("DM1", j.PGN_DM1, 6, [
         ("LampStatus",        0, 8, 1.0, 0.0, 0.0, 255.0, ""),
@@ -84,6 +82,10 @@ MESSAGES = [
         ("FailureModeID",    35, 5, 1.0, 0.0, 0.0, 31.0, ""),
         ("OccurrenceCount",  40, 7, 1.0, 0.0, 0.0, 127.0, ""),
         ("SPNConversion",    47, 1, 1.0, 0.0, 0.0, 1.0, ""),
+    ]),
+    ("TSC1", j.PGN_TSC1, 3, [
+        ("OverrideControlMode",           0, 2, 1.0, 0.0, 0.0, 3.0, ""),
+        ("EngineRequestedSpeedControl",   8, 16, 0.125, 0.0, 0.0, 8031.875, "rpm"),
     ]),
 ]
 

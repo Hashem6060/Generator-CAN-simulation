@@ -31,23 +31,23 @@ static uint32_t jid(int prio, int pgn, int sa) {
 
 static void build_eec1(uint8_t *d, double rpm, double tq, double demand,
                        int starter, int torque_mode) {
-    int tq415 = enc(tq, 1.0, -125.0, 12);
     int rpmraw = enc(rpm, 0.125, 0.0, 16);
-    d[0] = (uint8_t)((torque_mode & 0x0F) | ((tq415 & 0x0F) << 4));
-    d[1] = (uint8_t)((tq415 >> 4) & 0xFF);
-    d[2] = (uint8_t)enc(demand, 1.0, -125.0, 8);
-    d[3] = (uint8_t)enc(tq, 1.0, -125.0, 8);
-    d[4] = (uint8_t)(rpmraw & 0xFF);
-    d[5] = (uint8_t)((rpmraw >> 8) & 0xFF);
-    d[6] = SA_ENGINE;
-    d[7] = (uint8_t)((starter & 0x0F) | ((enc(demand, 1.0, -125.0, 4) & 0x0F) << 4));
+    d[0] = (uint8_t)(0xF0 | (torque_mode & 0x0F));   /* EEC1 data[0] */
+    d[1] = (uint8_t)enc(demand, 1.0, -125.0, 8);     /* SPN 512 */
+    d[2] = (uint8_t)enc(tq, 1.0, -125.0, 8);         /* SPN 513 */
+    d[3] = (uint8_t)(rpmraw & 0xFF);                 /* SPN 190 data[3..4] */
+    d[4] = (uint8_t)((rpmraw >> 8) & 0xFF);
+    d[5] = SA_ENGINE;
+    d[6] = (uint8_t)(0xF0 | (starter & 0x0F));
+    d[7] = (uint8_t)enc(demand, 1.0, -125.0, 8);     /* SPN 2432 */
 }
 
 static void build_eec2(uint8_t *d, double load) {
     d[0] = 0x00;
-    d[1] = (uint8_t)enc(load, 1.0, 0.0, 8);
-    d[2] = 0x00; d[3] = 0x00; d[4] = 0x00;
-    d[5] = 0xFF; d[6] = 0x00; d[7] = 0xFF;
+    d[1] = 0x00;                                     /* SPN 91 pedal */
+    d[2] = (uint8_t)enc(load, 1.0, 0.0, 8);          /* SPN 92 load */
+    d[3] = 0x00;                                     /* SPN 974 remote pedal */
+    d[4] = 0xFF; d[5] = 0xFF; d[6] = 0xFF; d[7] = 0xFF;
 }
 
 static void build_et1(uint8_t *d, double coolant, double oil_c, double oil_press) {

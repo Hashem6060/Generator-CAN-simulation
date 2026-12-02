@@ -31,7 +31,8 @@ PARAM_FIELDS = [f.name for f in dataclasses.fields(EngineConfig) if f.name != "s
 STATUS_FIELDS = [
     ("state", "State"), ("rpm", "Engine speed"), ("governor", "Governor setpoint"),
     ("load", "Load"), ("coolant", "Coolant"), ("oil_c", "Oil temp"),
-    ("oil_kpa", "Oil pressure"), ("fuel_lph", "Fuel rate"), ("bus", "Bus"),
+    ("oil_kpa", "Oil pressure"), ("fuel_lph", "Fuel rate"), ("fuel_pct", "Fuel level"),
+    ("battery_v", "Battery"), ("alt_v", "Alternator"), ("bus", "Bus"),
 ]
 
 
@@ -221,7 +222,13 @@ class App(tk.Tk):
 
     def _apply_params(self) -> None:
         def apply() -> None:
-            values = {n: self._float(v, n) for n, v in self.param_vars.items()}
+            cfg = self.session.model.cfg
+            values: dict[str, float] = {}
+            for n, v in self.param_vars.items():
+                if isinstance(getattr(cfg, n), bool):
+                    values[n] = 1.0 if v.get().strip().lower() in ("1", "true", "yes", "on") else 0.0
+                else:
+                    values[n] = self._float(v, n)
             self.session.set_params(values)
             self.log("parameters applied to running engine")
 
@@ -231,6 +238,9 @@ class App(tk.Tk):
     # operator commands
     # ------------------------------------------------------------------ #
     def _start(self) -> None:
+        if self.session.model.cfg.fuel_level_pct <= 0:
+            self.log("start refused: fuel tank empty")
+            return
         self._run("start", self.session.model.start)
         self.log("start (crank)")
 
@@ -288,6 +298,9 @@ class App(tk.Tk):
             "oil_c": f"{st['oil_c']:.1f} C",
             "oil_kpa": f"{st['oil_kpa']:.0f} kPa",
             "fuel_lph": f"{st['fuel_lph']:.1f} L/h",
+            "fuel_pct": f"{st['fuel_pct']:.1f} %",
+            "battery_v": f"{st['battery_v']:.2f} V",
+            "alt_v": f"{st['alt_v']:.2f} V",
             "bus": f"{bus}  sent {st['sent']}  dropped {st['dropped']}  reopens {st['reopens']}",
         }
         for key, text in values.items():

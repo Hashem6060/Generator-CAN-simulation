@@ -27,6 +27,8 @@ class State(str, Enum):
 def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else hi if v > hi else v
 
+RUNNING_RPM = 300.0            # above this the engine runs and the alternator charges
+
 
 @dataclass
 class EngineConfig:
@@ -44,12 +46,13 @@ class EngineConfig:
     # temperatures (deg C)
     ambient_c: float = 25.0
     coolant_rated_c: float = 82.0
+    coolant_override_on: bool = False   # True forces coolant temp to coolant_override_c
+    coolant_override_c: float = 90.0
     oil_rated_c: float = 96.0
     fuel_c: float = 30.0
     inlet_c: float = 30.0
     intercooler_c: float = 35.0
     turbo_oil_c: float = 90.0
-    exhaust_c: float = 320.0
 
     # pressures / flows
     oil_press_idle_kpa: float = 180.0
@@ -62,14 +65,22 @@ class EngineConfig:
 
     # levels (percent)
     fuel_level_pct: float = 75.0
+    fuel_tank_l: float = 200.0      # tank size; fuel_level_pct falls as fuel is burned
+    fuel_low_pct: float = 20.0      # amber warning at or below this level
     coolant_level_pct: float = 90.0
     oil_level_pct: float = 80.0
 
-    # electrical (V) — 27.6 = charging a 24 V system, 13.8 = charging 12 V
-    battery_v: float = 27.6
+    # electrical (V). Defaults are a 24 V system; set the 12 V values for a 12 V engine.
+    battery_rest_v: float = 25.2    # engine off
+    cranking_v: float = 18.0        # while cranking
+    charge_v: float = 27.6          # alternator regulated output while running
+    alternator_ok: bool = True      # False = alternator fault, battery is not charged
+    battery_low_v: float = 20.0     # amber, SPN 168 FMI 4
+    battery_high_v: float = 31.0    # amber, SPN 168 FMI 3
 
     # DM1 thresholds
     coolant_warn_c: float = 98.0
+    coolant_shutdown_c: float = 105.0   # red stop, SPN 110 FMI 0
     oil_press_warn_kpa: float = 120.0
 
     # friction / misc
@@ -94,6 +105,7 @@ class EngineModel:
     governor_rpm: float = 0.0
     coolant_c: float = 0.0
     oil_c: float = 0.0
+    battery_v: float = 0.0          # runtime battery voltage (V), follows charge/rest/crank
     _rng: random.Random | None = None
 
     def __post_init__(self) -> None:
@@ -101,12 +113,13 @@ class EngineModel:
         self.coolant_c = self.cfg.ambient_c
         self.oil_c = self.cfg.ambient_c
         self.governor_rpm = self.cfg.rated_rpm
+        self.battery_v = self.cfg.battery_rest_v
 
     # ------------------------------------------------------------------ #
     # operator controls
     # ------------------------------------------------------------------ #
     def start(self) -> None:
-        if self.state in (State.OFF, State.STOPPING):
+        if self.state in (State.OFF, State.STOPPING) and self.cfg.fuel_level_pct > 0:
             self._enter(State.CRANK)
 
     def stop(self) -> None:
@@ -190,6 +203,25 @@ class EngineModel:
         oil_eq = c.ambient_c + (c.oil_rated_c - c.ambient_c) * clamp(
             0.35 * rpm_frac + 0.65 * load_frac, 0.0, 1.0)
         self.oil_c += (oil_eq - self.oil_c) * clamp(dt / 80.0, 0.0, 1.0)
+        # coolant override (test/operator value replaces the thermal model)
+        if c.coolant_override_on:
+            self.coolant_c = c.coolant_override_c
+
+        # fuel burn from the tank; empty tank starves the engine
+        if c.fuel_tank_l > 0:
+            burn_pct = self.fuel_rate_lph() * dt / 3600.0 / c.fuel_tank_l * 100.0
+            c.fuel_level_pct = max(0.0, c.fuel_level_pct - burn_pct)
+        if c.fuel_level_pct <= 0.0 and self.state in (State.CRANK, State.IDLE, State.RUN):
+            self._enter(State.STOPPING)
+
+        # battery voltage: rest, cranking, or alternator charging
+        if self.state == State.CRANK:
+            v_target = c.cranking_v
+        elif self.rpm > RUNNING_RPM and c.alternator_ok:
+            v_target = c.charge_v
+        else:
+            v_target = c.battery_rest_v
+        self.battery_v += (v_target - self.battery_v) * clamp(dt / 2.0, 0.0, 1.0)
 
     # ------------------------------------------------------------------ #
     # signal accessors (jittered)
@@ -199,6 +231,10 @@ class EngineModel:
 
     def load_out(self) -> float:
         return clamp(self.load_pct + self._rng.gauss(0.0, 0.4), 0.0, 100.0)
+
+    def alternator_v(self) -> float:
+        """Alternator potential on J1939 (SPN 167): charge voltage when running, else 0."""
+        return self.cfg.charge_v if (self.rpm > RUNNING_RPM and self.cfg.alternator_ok) else 0.0
 
     def torque_pct(self) -> float:
         return clamp(self.load_out() - self.cfg.friction_pct * 0.3, -125.0, 125.0)
@@ -236,14 +272,27 @@ class EngineModel:
             0.25 * rpm_frac + 0.75 * load_frac, 0.0, 1.0)
 
     def dm1(self) -> tuple[int, list[tuple[int, int, int]]]:
-        """Return (lamp_status_byte, dtc_list)."""
+        """Return (lamp_status_byte, dtc_list). build_dm1 sends dtcs[0] only: red stop first.
+
+        Lamp bits (J1939-73): red stop 0x04, amber warning 0x10.
+        """
         c = self.cfg
-        lamps = 0
-        dtcs: list[tuple[int, int, int]] = []
-        if self.coolant_c >= c.coolant_warn_c:
-            lamps |= 0x10                       # amber warning on
-            dtcs.append((110, 0, 1))            # coolant temp above normal
-        if self.rpm > 300 and self.oil_press_kpa() < c.oil_press_warn_kpa:
-            lamps |= 0x14                       # red stop + amber warning
-            dtcs.append((100, 1, 1))            # oil pressure below normal
-        return lamps, dtcs
+        red: list[tuple[int, int, int]] = []
+        amber: list[tuple[int, int, int]] = []
+        if self.coolant_c >= c.coolant_shutdown_c:
+            red.append((110, 0, 1))                  # coolant above normal, most severe
+        if self.rpm > RUNNING_RPM and self.oil_press_kpa() < c.oil_press_warn_kpa:
+            red.append((100, 1, 1))                  # oil pressure below normal
+        if c.coolant_shutdown_c > self.coolant_c >= c.coolant_warn_c:
+            amber.append((110, 16, 1))               # coolant above normal, moderate
+        if c.fuel_level_pct <= c.fuel_low_pct:
+            amber.append((96, 17, 1))                # fuel level low
+        if self.battery_v < c.battery_low_v:
+            amber.append((168, 4, 1))                # electrical potential below normal
+        elif self.battery_v > c.battery_high_v:
+            amber.append((168, 3, 1))                # electrical potential above normal
+        if red:
+            return 0x14, red + amber                 # red stop + amber warning
+        if amber:
+            return 0x10, amber
+        return 0, []

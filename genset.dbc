@@ -36,22 +36,20 @@ BU_: Engine Controller
 
 BO_ 2364539904 EEC1: 8 Engine
  SG_ EngineTorqueMode : 0|4@1+ (1.0,0.0) [0.0|15.0] "" Controller
- SG_ ActualEnginePercentTorque : 4|12@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
- SG_ DriversDemandPercentTorque : 16|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
- SG_ ActualEnginePercentTorque2 : 24|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
- SG_ EngineSpeed : 32|16@1+ (0.125,0.0) [0.0|8031.875] "rpm" Controller
- SG_ EngineControlSourceAddress : 48|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
- SG_ EngineStarterMode : 56|4@1+ (1.0,0.0) [0.0|15.0] "" Controller
- SG_ EngineDemandPercentTorque : 60|4@1+ (1.0,-125.0) [-125.0|-110.0] "%" Controller
+ SG_ DriversDemandPercentTorque : 8|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ ActualEnginePercentTorque : 16|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
+ SG_ EngineSpeed : 24|16@1+ (0.125,0.0) [0.0|8031.875] "rpm" Controller
+ SG_ EngineControlSourceAddress : 40|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
+ SG_ EngineStarterMode : 48|4@1+ (1.0,0.0) [0.0|15.0] "" Controller
+ SG_ EngineDemandPercentTorque : 56|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
 
 BO_ 2364539648 EEC2: 8 Engine
- SG_ AcceleratorPedalPosition1 : 0|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
- SG_ EnginePercentLoadCurrent : 8|8@1+ (1.0,0.0) [0.0|250.0] "%" Controller
- SG_ RemoteAcceleratorPedal : 16|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
- SG_ AcceleratorPedalPosition2 : 24|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
- SG_ AcceleratorPedalLowIdle : 32|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
- SG_ AcceleratorPedalKickdown : 34|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
- SG_ RoadSpeedLimitStatus : 48|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ AcceleratorPedalLowIdle : 0|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ AcceleratorPedalKickdown : 2|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ RoadSpeedLimitStatus : 4|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ AcceleratorPedalPosition1 : 8|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ EnginePercentLoadCurrent : 16|8@1+ (1.0,0.0) [0.0|250.0] "%" Controller
+ SG_ RemoteAcceleratorPedal : 24|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
 
 BO_ 2365513472 EEC3: 8 Engine
  SG_ NominalFrictionPercentTorque : 0|8@1+ (1.0,-125.0) [-125.0|125.0] "%" Controller
@@ -82,16 +80,16 @@ BO_ 2365518336 LFE: 8 Engine
  SG_ AverageFuelEconomy : 32|16@1+ (0.001953125,0.0) [0.0|125.0] "km/L" Controller
 
 BO_ 2566845696 AMB: 8 Engine
- SG_ AmbientAirTemperature : 0|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
- SG_ EngineAirInletTemperature : 16|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
- SG_ EngineExhaustGasTemperature : 24|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+ SG_ AmbientAirTemperature : 32|16@1+ (0.03125,-273.0) [-273.0|1735.0] "degC" Controller
+ SG_ EngineAirInletTemperature : 48|8@1+ (1.0,-40.0) [-40.0|210.0] "degC" Controller
 
 BO_ 2566847488 DD: 8 Engine
- SG_ FuelLevel : 0|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
+ SG_ FuelLevel : 8|8@1+ (0.4,0.0) [0.0|100.0] "%" Controller
 
 BO_ 2566846208 VES: 8 Engine
- SG_ BatteryPotential : 0|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
- SG_ KeyswitchBatteryPotential : 16|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
+ SG_ AlternatorPotential : 16|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
+ SG_ ElectricalPotential : 32|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
+ SG_ BatteryPotentialSwitched : 48|16@1+ (0.05,0.0) [0.0|3212.75] "V" Controller
 
 BO_ 2566834688 DM1: 8 Engine
  SG_ LampStatus : 0|8@1+ (1.0,0.0) [0.0|255.0] "" Controller
@@ -100,6 +98,10 @@ BO_ 2566834688 DM1: 8 Engine
  SG_ FailureModeID : 35|5@1+ (1.0,0.0) [0.0|31.0] "" Controller
  SG_ OccurrenceCount : 40|7@1+ (1.0,0.0) [0.0|127.0] "" Controller
  SG_ SPNConversion : 47|1@1+ (1.0,0.0) [0.0|1.0] "" Controller
+
+BO_ 2348875520 TSC1: 8 Engine
+ SG_ OverrideControlMode : 0|2@1+ (1.0,0.0) [0.0|3.0] "" Controller
+ SG_ EngineRequestedSpeedControl : 8|16@1+ (0.125,0.0) [0.0|8031.875] "rpm" Controller
 
 BA_DEF_ BO_  "VFrameFormat" ENUM  "StandardCAN","ExtendedCAN","reserved","J1939PG";
 BA_DEF_DEF_  "VFrameFormat" "J1939PG";
@@ -113,3 +115,4 @@ BA_ "VFrameFormat" BO_ 2566845696 3;
 BA_ "VFrameFormat" BO_ 2566847488 3;
 BA_ "VFrameFormat" BO_ 2566846208 3;
 BA_ "VFrameFormat" BO_ 2566834688 3;
+BA_ "VFrameFormat" BO_ 2348875520 3;
