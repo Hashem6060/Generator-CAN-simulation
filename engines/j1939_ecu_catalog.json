@@ -1,0 +1,403 @@
+{
+  "description": "ECU from the DSE, ComAp and DEIF engine-support lists. Source address 0x00 (the common ECU default). Ratings are placeholders: edit them. Brand-specific proprietary frames are not simulated.",
+  "engine": {
+    "rated_rpm": 1500.0,
+    "idle_rpm": 800.0,
+    "crank_rpm": 220.0,
+    "crank_time_s": 1.2,
+    "idle_time_s": 3.0,
+    "cooldown_time_s": 8.0,
+    "rpm_accel": 1400.0,
+    "rpm_decel": 1000.0,
+    "load_rate": 45.0,
+    "ambient_c": 25.0,
+    "coolant_rated_c": 82.0,
+    "oil_rated_c": 96.0,
+    "fuel_c": 30.0,
+    "inlet_c": 30.0,
+    "intercooler_c": 35.0,
+    "turbo_oil_c": 90.0,
+    "oil_press_idle_kpa": 180.0,
+    "oil_press_rated_kpa": 420.0,
+    "fuel_rate_idle_lph": 1.8,
+    "fuel_rate_rated_lph": 42.0,
+    "fuel_delivery_kpa": 350.0,
+    "coolant_press_kpa": 90.0,
+    "crankcase_kpa": 0.4,
+    "fuel_level_pct": 75.0,
+    "fuel_tank_l": 200.0,
+    "fuel_low_pct": 20.0,
+    "coolant_level_pct": 90.0,
+    "oil_level_pct": 80.0,
+    "battery_rest_v": 12.6,
+    "cranking_v": 9.0,
+    "charge_v": 13.8,
+    "alternator_ok": true,
+    "battery_low_v": 10.0,
+    "battery_high_v": 15.5,
+    "coolant_warn_c": 98.0,
+    "coolant_shutdown_c": 105.0,
+    "oil_press_warn_kpa": 120.0,
+    "friction_pct": 10.0,
+    "seed": 1234
+  },
+  "presets": [
+    {
+      "name": "Agco Power EEM4"
+    },
+    {
+      "name": "Baudouin CPCB IV"
+    },
+    {
+      "name": "Baudouin WISE 10B"
+    },
+    {
+      "name": "Baudouin WISE 15"
+    },
+    {
+      "name": "Baudouin Gas"
+    },
+    {
+      "name": "Bosch EDC17"
+    },
+    {
+      "name": "Caterpillar ADEM3"
+    },
+    {
+      "name": "Caterpillar ADEM4"
+    },
+    {
+      "name": "Caterpillar ADEM5"
+    },
+    {
+      "name": "Caterpillar ADEM6"
+    },
+    {
+      "name": "Caterpillar EMCP3/4 with ADEM4"
+    },
+    {
+      "name": "Caterpillar EMCP2 / CCM / PL1000"
+    },
+    {
+      "name": "Caterpillar Generic"
+    },
+    {
+      "name": "Cummins CM500"
+    },
+    {
+      "name": "Cummins CM558"
+    },
+    {
+      "name": "Cummins CM570"
+    },
+    {
+      "name": "Cummins CM570 Industrial"
+    },
+    {
+      "name": "Cummins CM800"
+    },
+    {
+      "name": "Cummins CM850"
+    },
+    {
+      "name": "Cummins CM2150"
+    },
+    {
+      "name": "Cummins CM2250"
+    },
+    {
+      "name": "Cummins CM2350"
+    },
+    {
+      "name": "Cummins CM2350 Industrial"
+    },
+    {
+      "name": "Cummins CM2358"
+    },
+    {
+      "name": "Cummins CM2850"
+    },
+    {
+      "name": "Cummins CM2880"
+    },
+    {
+      "name": "Cummins CM2880 Industrial"
+    },
+    {
+      "name": "Cummins KTA19"
+    },
+    {
+      "name": "Cummins QSK78"
+    },
+    {
+      "name": "Cummins PGI"
+    },
+    {
+      "name": "Cummins GCS"
+    },
+    {
+      "name": "Cummins Generic"
+    },
+    {
+      "name": "Cummins Generic Industrial"
+    },
+    {
+      "name": "Daimler Chrysler ADM2"
+    },
+    {
+      "name": "Daimler Chrysler ADM3"
+    },
+    {
+      "name": "Detroit Diesel DDEC III"
+    },
+    {
+      "name": "Detroit Diesel DDEC IV"
+    },
+    {
+      "name": "Detroit Diesel DDEC V"
+    },
+    {
+      "name": "Detroit Diesel Generic"
+    },
+    {
+      "name": "Deutz EMR2"
+    },
+    {
+      "name": "Deutz EMR3"
+    },
+    {
+      "name": "Deutz EMR4"
+    },
+    {
+      "name": "Deutz EMR4 Stage V"
+    },
+    {
+      "name": "Deutz EMR5"
+    },
+    {
+      "name": "Deutz EMR5 Stage V"
+    },
+    {
+      "name": "Deutz TEM Evolution"
+    },
+    {
+      "name": "Deutz Generic"
+    },
+    {
+      "name": "Doosan EDC17"
+    },
+    {
+      "name": "Doosan MD1"
+    },
+    {
+      "name": "Doosan Stage V"
+    },
+    {
+      "name": "Ford E-control"
+    },
+    {
+      "name": "Ford GCP"
+    },
+    {
+      "name": "FPT / Fiat Powertrain EDC17CV41"
+    },
+    {
+      "name": "FPT / Fiat Powertrain Stage V (Bosch MD1)"
+    },
+    {
+      "name": "GE Jenbacher DIA.NE"
+    },
+    {
+      "name": "GM E-control"
+    },
+    {
+      "name": "GM E-control LCI"
+    },
+    {
+      "name": "GM MEFI4B / MEFI5B"
+    },
+    {
+      "name": "GM MEFI 6"
+    },
+    {
+      "name": "GM SECM"
+    },
+    {
+      "name": "GM PSI"
+    },
+    {
+      "name": "Guascor GCS"
+    },
+    {
+      "name": "Guascor LECM E6"
+    },
+    {
+      "name": "Hatz EDC17 (3H50TICD, 4H50TICD)"
+    },
+    {
+      "name": "Isuzu ECM"
+    },
+    {
+      "name": "Isuzu 4H"
+    },
+    {
+      "name": "Iveco Cursor"
+    },
+    {
+      "name": "Iveco EDC"
+    },
+    {
+      "name": "Iveco EDC62"
+    },
+    {
+      "name": "Iveco EDC7 (Bosch MS6.2)"
+    },
+    {
+      "name": "Iveco EDC7C1"
+    },
+    {
+      "name": "Iveco EDC7UC31"
+    },
+    {
+      "name": "Iveco T3"
+    },
+    {
+      "name": "Iveco ADEM III"
+    },
+    {
+      "name": "JCB Delphi DCM"
+    },
+    {
+      "name": "John Deere JDEC"
+    },
+    {
+      "name": "John Deere PowerTech"
+    },
+    {
+      "name": "Kohler ECM"
+    },
+    {
+      "name": "Kubota ECM"
+    },
+    {
+      "name": "Liebherr LIDEC 1"
+    },
+    {
+      "name": "MAN EDC7 Master / Slave"
+    },
+    {
+      "name": "MAN EDC17 Master / Slave"
+    },
+    {
+      "name": "MAN MFR"
+    },
+    {
+      "name": "MTU MDEC (ECU4)"
+    },
+    {
+      "name": "MTU ADEC (ECU7)"
+    },
+    {
+      "name": "MTU ECU8"
+    },
+    {
+      "name": "MTU ECU9"
+    },
+    {
+      "name": "MTU DDEC 10"
+    },
+    {
+      "name": "MTU EIM"
+    },
+    {
+      "name": "MTU MIP 4000"
+    },
+    {
+      "name": "MTU Smart Connect"
+    },
+    {
+      "name": "Perkins ECM (1100 series)"
+    },
+    {
+      "name": "Perkins 1300"
+    },
+    {
+      "name": "Perkins ADEM (2300 / 2500 / 2800 series)"
+    },
+    {
+      "name": "Perkins ADEM3"
+    },
+    {
+      "name": "Perkins ADEM4"
+    },
+    {
+      "name": "Scania S6 Singlespeed"
+    },
+    {
+      "name": "Scania S6 Allspeed"
+    },
+    {
+      "name": "Scania S8 Singlespeed"
+    },
+    {
+      "name": "Scania S8 Allspeed"
+    },
+    {
+      "name": "Sisu EEM2"
+    },
+    {
+      "name": "Sisu EEM3"
+    },
+    {
+      "name": "Steyr M1"
+    },
+    {
+      "name": "VM EDC"
+    },
+    {
+      "name": "VM M1"
+    },
+    {
+      "name": "Volvo Penta EDC3"
+    },
+    {
+      "name": "Volvo Penta EMS1"
+    },
+    {
+      "name": "Volvo Penta EMS2"
+    },
+    {
+      "name": "Volvo Penta EMS2/B"
+    },
+    {
+      "name": "Volvo Penta EDC4"
+    },
+    {
+      "name": "Volvo Penta EDC7"
+    },
+    {
+      "name": "Waukesha ESM"
+    },
+    {
+      "name": "Weichai WISE10"
+    },
+    {
+      "name": "Weichai WISE13"
+    },
+    {
+      "name": "Yanmar TNV"
+    },
+    {
+      "name": "Yanmar ECO"
+    },
+    {
+      "name": "Yuchai BCR"
+    },
+    {
+      "name": "Yuchai LH (ECU3)"
+    },
+    {
+      "name": "Yuchai YCECU"
+    }
+  ]
+}

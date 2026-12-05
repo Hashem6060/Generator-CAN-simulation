@@ -1,8 +1,9 @@
 {
-  "name": "60 Hz genset, 1800 rpm rated",
-  "description": "Copy of config.json engine block, rated 1800. Placeholder: replace with real engine data.",
+  "name": "Generic J1939",
+  "description": "Standard J1939 engine, source address 0x00, 1500 rpm (50 Hz). For 60 Hz set rated_rpm to 1800. Placeholder ratings: replace them with real engine data.",
+  "sa": 0,
   "engine": {
-    "rated_rpm": 1800.0,
+    "rated_rpm": 1500.0,
     "idle_rpm": 800.0,
     "crank_rpm": 220.0,
     "crank_time_s": 1.2,
@@ -38,8 +39,6 @@
     "battery_high_v": 15.5,
     "coolant_warn_c": 98.0,
     "coolant_shutdown_c": 105.0,
-    "coolant_override_on": false,
-    "coolant_override_c": 90.0,
     "oil_press_warn_kpa": 120.0,
     "friction_pct": 10.0,
     "seed": 1234

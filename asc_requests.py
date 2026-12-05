@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """asc_requests.py - every distinct Request (PGN 59904) in a capture, and
 whether anyone answered it within 2 s.  The unanswered row is the fault."""
 from __future__ import annotations

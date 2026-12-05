@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 sniff.py — who is actually on this bus, and what are they saying.
 

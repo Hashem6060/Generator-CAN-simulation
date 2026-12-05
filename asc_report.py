@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """asc_report.py - aggregate a python-can ASC/LOG capture by (can id, direction).
 
 Shows who transmitted what, at what period, with the last payload - RX and TX

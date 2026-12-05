@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 doctor.py — verify the PCAN stack is usable from Python.
 

@@ -28,23 +28,33 @@ _FIELDS = set(EngineConfig.__dataclass_fields__)
 class Preset:
     name: str
     description: str
-    path: Path
+    engine: dict            # EngineConfig fields
+    sa: int = 0             # J1939 source address the engine ECU transmits as
 
 
 def list_presets(folder: Path = ENGINES_DIR) -> list[Preset]:
+    """Presets from engines/*.json.
+
+    A file is either one preset (name, description, sa, engine) or a catalog: a shared
+    `engine` block plus a `presets` list whose entries may override name, description,
+    sa and engine fields.
+    """
     out = []
     for p in sorted(folder.glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
-        out.append(Preset(d.get("name", p.stem), d.get("description", ""), p))
+        catalog = "presets" in d
+        for e in d["presets"] if catalog else [d]:
+            engine = {**d.get("engine", {}), **(e.get("engine", {}) if catalog else {})}
+            unknown = set(engine) - _FIELDS
+            if unknown:
+                raise ValueError(f"{p.name}: unknown engine keys {sorted(unknown)}")
+            out.append(Preset(e.get("name", p.stem), e.get("description", d.get("description", "")),
+                              engine, int(e.get("sa", d.get("sa", 0)))))
     return out
 
 
 def load_engine(preset: Preset) -> EngineConfig:
-    d = json.loads(preset.path.read_text(encoding="utf-8")).get("engine", {})
-    unknown = set(d) - _FIELDS
-    if unknown:
-        raise ValueError(f"{preset.path.name}: unknown engine keys {sorted(unknown)}")
-    return EngineConfig.from_dict(d)
+    return EngineConfig.from_dict(preset.engine)
 
 
 def load_base_config(path: Path = CONFIG_PATH) -> tuple[dict[str, int], int]:

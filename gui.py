@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 gui.py — tkinter front end for the J1939 genset engine simulator.
 
@@ -19,7 +18,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 import session as s
-from engine import EngineConfig
+from engine import SIGNALS, SIGNAL_RANGE, EngineConfig, clamp
 
 TICK_MS = 5
 REFRESH_MS = 200
@@ -73,7 +72,7 @@ class App(tk.Tk):
         self.iface_var = tk.StringVar(value="pcan")
         self.chan_var = tk.StringVar(value="PCAN_USBBUS1")
         self.bitrate_var = tk.StringVar(value="250000")
-        self.sa_var = tk.StringVar(value="0x00")
+        self.sa_var = tk.StringVar(value=f"0x{first.sa:02X}")
         self.dry_var = tk.BooleanVar(value=False)
         for i, (label, var) in enumerate([("Interface", self.iface_var),
                                           ("Channel", self.chan_var),
@@ -127,8 +126,29 @@ class App(tk.Tk):
         ttk.Button(cmd, text="Gov +50", command=lambda: self._nudge_governor(50)).grid(
             row=2, column=4, sticky="ew", padx=2)
 
+        live = ttk.LabelFrame(self, text="Live signal control (tick a signal to force its value)")
+        live.grid(row=3, column=0, columnspan=2, sticky="ew", **pad)
+        self.ov_on: dict[str, tk.BooleanVar] = {}
+        self.ov_val: dict[str, tk.StringVar] = {}
+        self.ov_scale: dict[str, ttk.Scale] = {}
+        for i, (key, label, unit, lo, hi) in enumerate(SIGNALS):
+            on = tk.BooleanVar(value=False)
+            val = tk.StringVar(value="0.0")
+            self.ov_on[key], self.ov_val[key] = on, val
+            ttk.Checkbutton(live, text=f"{label} ({unit})", variable=on, width=24,
+                            command=lambda k=key: self._override_toggled(k)).grid(
+                row=i, column=0, sticky="w", padx=6)
+            scale = ttk.Scale(live, from_=lo, to=hi, length=420,
+                              command=lambda v, k=key: self._override_slid(k, float(v)))
+            scale.grid(row=i, column=1, sticky="ew", padx=6, pady=1)
+            self.ov_scale[key] = scale
+            entry = ttk.Entry(live, textvariable=val, width=10)
+            entry.grid(row=i, column=2, padx=6)
+            entry.bind("<Return>", lambda _e, k=key: self._override_typed(k))
+        live.columnconfigure(1, weight=1)
+
         form = ttk.LabelFrame(self, text="Engine parameters (selected preset)")
-        form.grid(row=3, column=0, columnspan=2, sticky="ew", **pad)
+        form.grid(row=4, column=0, columnspan=2, sticky="ew", **pad)
         self.param_vars: dict[str, tk.StringVar] = {}
         for i, name in enumerate(PARAM_FIELDS):
             r, c = divmod(i, PARAM_COLS)
@@ -144,11 +164,11 @@ class App(tk.Tk):
             row=btn_row, column=3, columnspan=3, sticky="ew", padx=8, pady=4)
 
         self.log_text = tk.Text(self, height=8, width=110, state="disabled")
-        self.log_text.grid(row=4, column=0, columnspan=2, sticky="nsew", **pad)
+        self.log_text.grid(row=5, column=0, columnspan=2, sticky="nsew", **pad)
 
         self.columnconfigure(0, weight=1)
         self.columnconfigure(1, weight=1)
-        self.rowconfigure(4, weight=1)
+        self.rowconfigure(5, weight=1)
 
     # ------------------------------------------------------------------ #
     # log and error helpers
@@ -211,6 +231,10 @@ class App(tk.Tk):
             self.session.set_engine(s.load_engine(preset))
             self.desc_var.set(preset.description)
             self._reload_params()
+            self._reset_overrides()
+            self.sa_var.set(f"0x{preset.sa:02X}")
+            if self.session.connected:
+                self.log("source address changes on next connect")
             self.log(f"engine: {preset.name} (reset to OFF)")
 
         self._run("load preset", select)
@@ -233,6 +257,39 @@ class App(tk.Tk):
             self.log("parameters applied to running engine")
 
         self._run("apply parameters", apply)
+
+    # ------------------------------------------------------------------ #
+    # live signal overrides
+    # ------------------------------------------------------------------ #
+    def _override_toggled(self, key: str) -> None:
+        model = self.session.model
+        if self.ov_on[key].get():
+            # start from the current value so forcing it does not jump
+            value = clamp(model.signal(key), *SIGNAL_RANGE[key])
+            self.ov_scale[key].set(value)
+            self.ov_val[key].set(f"{value:.1f}")
+            model.set_override(key, value)
+        else:
+            model.clear_override(key)
+
+    def _override_slid(self, key: str, value: float) -> None:
+        self.ov_val[key].set(f"{value:.1f}")
+        if self.ov_on[key].get():
+            self.session.model.set_override(key, value)
+
+    def _override_typed(self, key: str) -> None:
+        def apply() -> None:
+            value = clamp(self._float(self.ov_val[key], key), *SIGNAL_RANGE[key])
+            self.ov_scale[key].set(value)
+            self.ov_val[key].set(f"{value:.1f}")
+            if self.ov_on[key].get():
+                self.session.model.set_override(key, value)
+
+        self._run(f"set {key}", apply)
+
+    def _reset_overrides(self) -> None:
+        for var in self.ov_on.values():
+            var.set(False)
 
     # ------------------------------------------------------------------ #
     # operator commands

@@ -11,7 +11,7 @@ time so frames breathe like a real ECU.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -28,6 +28,21 @@ def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else hi if v > hi else v
 
 RUNNING_RPM = 300.0            # above this the engine runs and the alternator charges
+
+# Live signals the operator can force, regardless of what the model computes.
+# key, label, unit, min, max (ranges follow the J1939 SPN limits)
+SIGNALS = (
+    ("rpm", "Engine speed", "rpm", 0.0, 4000.0),
+    ("load_pct", "Load", "%", 0.0, 100.0),
+    ("coolant_c", "Coolant temp", "C", -40.0, 210.0),
+    ("oil_c", "Oil temp", "C", -40.0, 210.0),
+    ("oil_kpa", "Oil pressure", "kPa", 0.0, 1000.0),
+    ("fuel_lph", "Fuel rate", "L/h", 0.0, 500.0),
+    ("fuel_pct", "Fuel level", "%", 0.0, 100.0),
+    ("battery_v", "Battery", "V", 0.0, 36.0),
+    ("alt_v", "Alternator", "V", 0.0, 36.0),
+)
+SIGNAL_RANGE = {k: (lo, hi) for k, _label, _unit, lo, hi in SIGNALS}
 
 
 @dataclass
@@ -46,8 +61,6 @@ class EngineConfig:
     # temperatures (deg C)
     ambient_c: float = 25.0
     coolant_rated_c: float = 82.0
-    coolant_override_on: bool = False   # True forces coolant temp to coolant_override_c
-    coolant_override_c: float = 90.0
     oil_rated_c: float = 96.0
     fuel_c: float = 30.0
     inlet_c: float = 30.0
@@ -106,6 +119,7 @@ class EngineModel:
     coolant_c: float = 0.0
     oil_c: float = 0.0
     battery_v: float = 0.0          # runtime battery voltage (V), follows charge/rest/crank
+    overrides: dict[str, float] = field(default_factory=dict)   # signal key -> forced value
     _rng: random.Random | None = None
 
     def __post_init__(self) -> None:
@@ -131,6 +145,24 @@ class EngineModel:
 
     def set_governor(self, rpm: float) -> None:
         self.governor_rpm = clamp(rpm, self.cfg.idle_rpm, self.cfg.rated_rpm * 1.10)
+
+    def set_override(self, key: str, value: float) -> float:
+        """Force a live signal to `value` (clamped to its range). Returns the value used."""
+        lo, hi = SIGNAL_RANGE[key]
+        self.overrides[key] = clamp(value, lo, hi)
+        return self.overrides[key]
+
+    def clear_override(self, key: str) -> None:
+        self.overrides.pop(key, None)
+
+    def signal(self, key: str) -> float:
+        """Current (un-jittered) value of a live signal."""
+        return {
+            "rpm": self.rpm, "load_pct": self.load_pct, "coolant_c": self.coolant_c,
+            "oil_c": self.oil_c, "oil_kpa": self.oil_press_kpa(),
+            "fuel_lph": self.fuel_rate_lph(), "fuel_pct": self.cfg.fuel_level_pct,
+            "battery_v": self.battery_v, "alt_v": self.alternator_v(),
+        }[key]
 
     def force_run(self, load_pct: float = 0.0, rpm: float | None = None) -> None:
         """Jump straight to a hot engine at rated speed — skips crank/idle."""
@@ -193,6 +225,13 @@ class EngineModel:
         else:
             self.load_pct = max(target_load, self.load_pct - c.load_rate * dt)
 
+        # operator overrides replace the computed speed and load
+        ov = self.overrides
+        if "rpm" in ov:
+            self.rpm = ov["rpm"]
+        if "load_pct" in ov:
+            self.load_pct = ov["load_pct"]
+
         # thermal lag
         rpm_frac = self.rpm / c.rated_rpm if c.rated_rpm else 0.0
         load_frac = self.load_pct / 100.0
@@ -203,12 +242,15 @@ class EngineModel:
         oil_eq = c.ambient_c + (c.oil_rated_c - c.ambient_c) * clamp(
             0.35 * rpm_frac + 0.65 * load_frac, 0.0, 1.0)
         self.oil_c += (oil_eq - self.oil_c) * clamp(dt / 80.0, 0.0, 1.0)
-        # coolant override (test/operator value replaces the thermal model)
-        if c.coolant_override_on:
-            self.coolant_c = c.coolant_override_c
+        if "coolant_c" in ov:
+            self.coolant_c = ov["coolant_c"]
+        if "oil_c" in ov:
+            self.oil_c = ov["oil_c"]
 
         # fuel burn from the tank; empty tank starves the engine
-        if c.fuel_tank_l > 0:
+        if "fuel_pct" in ov:
+            c.fuel_level_pct = ov["fuel_pct"]
+        elif c.fuel_tank_l > 0:
             burn_pct = self.fuel_rate_lph() * dt / 3600.0 / c.fuel_tank_l * 100.0
             c.fuel_level_pct = max(0.0, c.fuel_level_pct - burn_pct)
         if c.fuel_level_pct <= 0.0 and self.state in (State.CRANK, State.IDLE, State.RUN):
@@ -222,6 +264,8 @@ class EngineModel:
         else:
             v_target = c.battery_rest_v
         self.battery_v += (v_target - self.battery_v) * clamp(dt / 2.0, 0.0, 1.0)
+        if "battery_v" in ov:
+            self.battery_v = ov["battery_v"]
 
     # ------------------------------------------------------------------ #
     # signal accessors (jittered)
@@ -234,6 +278,8 @@ class EngineModel:
 
     def alternator_v(self) -> float:
         """Alternator potential on J1939 (SPN 167): charge voltage when running, else 0."""
+        if "alt_v" in self.overrides:
+            return self.overrides["alt_v"]
         return self.cfg.charge_v if (self.rpm > RUNNING_RPM and self.cfg.alternator_ok) else 0.0
 
     def torque_pct(self) -> float:
@@ -256,6 +302,8 @@ class EngineModel:
         return 15           # not available
 
     def oil_press_kpa(self) -> float:
+        if "oil_kpa" in self.overrides:
+            return self.overrides["oil_kpa"]
         c = self.cfg
         frac = clamp(self.rpm / c.rated_rpm, 0.0, 1.0) if c.rated_rpm else 0.0
         p = c.oil_press_idle_kpa + (c.oil_press_rated_kpa - c.oil_press_idle_kpa) * frac
@@ -263,6 +311,8 @@ class EngineModel:
         return clamp(p, 0.0, 1000.0)
 
     def fuel_rate_lph(self) -> float:
+        if "fuel_lph" in self.overrides:
+            return self.overrides["fuel_lph"]
         c = self.cfg
         if self.state == State.OFF:
             return 0.0

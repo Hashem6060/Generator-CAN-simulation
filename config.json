@@ -43,8 +43,6 @@
 
     "coolant_warn_c": 98.0,
     "coolant_shutdown_c": 105.0,
-    "coolant_override_on": false,
-    "coolant_override_c": 90.0,
     "oil_press_warn_kpa": 120.0,
 
     "friction_pct": 10.0,

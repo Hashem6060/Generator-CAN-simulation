@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 bus_diag.py — PCAN-Basic bus health probe for the genset simulator.
 

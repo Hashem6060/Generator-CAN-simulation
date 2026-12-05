@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """selftest.py — verify J1939 identifiers and signal round-trips. No hardware."""
 from __future__ import annotations
 
@@ -127,11 +126,45 @@ em.start()
 fail += 0 if em.state == State.OFF else 1
 
 # coolant override above shutdown -> DM1 red stop, SPN 110 FMI 0 first
-om = EngineModel(EngineConfig(coolant_override_on=True, coolant_override_c=110.0))
+om = EngineModel(EngineConfig())
+om.set_override("coolant_c", 110.0)
 om.update(0.01)
 lamps, dtcs = om.dm1()
 print(f"coolant 110 C -> lamps 0x{lamps:02X} dtc {dtcs[:1]} (want 0x14, (110, 0, 1))")
 fail += 0 if lamps == 0x14 and dtcs[:1] == [(110, 0, 1)] else 1
+
+# live overrides: values reach the wire and clearing restores the model
+import main as app
+
+
+def wire(pgn, model):
+    return app.build_frame(pgn, model, j.SA_ENGINE).data
+
+
+om = EngineModel(EngineConfig())
+om.force_run(load_pct=60.0)
+om.set_override("rpm", 2000.0)
+om.set_override("oil_kpa", 250.0)
+om.set_override("battery_v", 11.1)
+om.set_override("fuel_pct", 42.0)
+for _ in range(50):
+    om.update(0.01)
+rpm_w = int.from_bytes(wire(j.PGN_EEC1, om)[3:5], "little") * 0.125
+batt_w = int.from_bytes(wire(j.PGN_VES, om)[4:6], "little") * 0.05
+fuel_w = wire(j.PGN_DD, om)[1] * 0.4
+print(f"override rpm 2000 -> wire {rpm_w:.0f}, battery 11.1 -> {batt_w:.2f}, fuel 42 -> {fuel_w:.1f},"
+      f" oil {om.oil_press_kpa():.0f} kPa")
+fail += 0 if abs(rpm_w - 2000) < 5 and abs(batt_w - 11.1) < 0.1 and abs(fuel_w - 42) < 0.5 else 1
+fail += 0 if om.oil_press_kpa() == 250.0 and om.cfg.fuel_level_pct == 42.0 else 1
+om.set_override("rpm", 99999.0)
+fail += 0 if om.overrides["rpm"] == 4000.0 else 1
+for k in list(om.overrides):
+    om.clear_override(k)
+om.set_governor(1500.0)
+for _ in range(500):
+    om.update(0.01)
+print(f"cleared -> rpm {om.rpm:.0f} (want 1500), oil {om.oil_press_kpa():.0f} kPa")
+fail += 0 if abs(om.rpm - 1500) < 1 and om.oil_press_kpa() != 250.0 else 1
 
 print("\nRESULT:", "PASS" if fail == 0 else f"{fail} FAILURES")
 raise SystemExit(1 if fail else 0)

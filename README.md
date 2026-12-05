@@ -100,9 +100,19 @@ python main.py --mode replay --replay run1.asc --channel PCAN_USBBUS1
 python gui.py
 ```
 
-- **Engine**: pick a preset from `engines/*.json`. Each preset carries a full
-  `EngineConfig`. The shipped presets are copies of `config.json` with rated
-  speed 1500 / 1800 rpm. They are placeholders: replace them with real engine data.
+- **Engine**: pick a preset from the list. `engines/generic_j1939.json` is one preset
+  (Generic J1939, 1500 rpm; set `rated_rpm` to 1800 for 60 Hz). `engines/j1939_ecu_catalog.json`
+  lists about 120 engine ECUs by brand and model (Caterpillar, Cummins, Perkins, Volvo Penta,
+  Kohler, MTU, Scania, John Deere, Deutz, MAN, Yanmar and more), taken from the DSE, ComAp and
+  DEIF engine-support lists. Pick the entry that matches the ECU type set in the DSE.
+  Every entry shares the same engine values and transmits as source address `0x00`, the usual
+  ECU address: the DSE sends its speed commands and requests to `0x00`, so a profile at another
+  address would not receive them. Ratings are placeholders: replace them with real engine data.
+  A preset may set its own `sa` (shown in the *Source addr* box). Reconnect after changing
+  preset, because the source address is set at connect.
+  Not simulated: brand-specific proprietary frames, and the older DM1 encodings (conversion
+  methods 1-3) that some ECUs use. To add an engine, add an entry to the catalog's `presets`
+  list, with optional `engine` overrides.
 - **Parameters**: edit the form, then *Apply to running engine*. Changes take
   effect on the live model. *Reload from preset* discards edits. Selecting another
   preset resets the engine to OFF.
@@ -114,7 +124,8 @@ python gui.py
 - Transmit runs only while connected. On a tick error the GUI disconnects and
   logs the error instead of retrying every tick.
 - **Fuel and battery**: fuel burns down while running. An empty tank stops the engine and blocks start. Battery sits at `battery_rest_v` when off, rises to `charge_v` while running, and drops to `cranking_v` during crank.
-- **Coolant override**: `coolant_override_on` forces coolant to `coolant_override_c`. At or above `coolant_shutdown_c` the DM1 red stop lamp and SPN 110 FMI 0 are set.
+- **Live signal control**: tick a signal (engine speed, load, coolant, oil temperature, oil pressure, fuel rate, fuel level, battery, alternator) to force its value with the slider or by typing a number and pressing Enter. The forced value is what the model reports and what goes on the bus; DM1 lamps follow it, so coolant 110 °C sets the red stop lamp. Untick to return to the model. Ticking starts from the current value, so nothing jumps. Selecting another preset clears all overrides.
+- **Governor vs. speed override**: the governor setpoint only drives speed while the engine is in RUN and is limited to idle … rated × 1.10. The engine-speed override has no such limit (0–4000 rpm).
 - Boolean parameters take `true` / `false`.
 
 ## 5. Live keys (sim mode)
@@ -164,7 +175,7 @@ Generator-controller inputs (all `EngineConfig` fields, also settable in the GUI
 | `fuel_level_pct`, `fuel_tank_l`, `fuel_low_pct` | tank level, capacity, DM1 amber threshold |
 | `battery_rest_v`, `cranking_v`, `charge_v`, `battery_low_v`, `battery_high_v` | battery voltage per engine state; DM1 amber thresholds |
 | `alternator_ok` | false = alternator fault; battery stays at rest voltage |
-| `coolant_shutdown_c`, `coolant_override_on`, `coolant_override_c` | DM1 red stop threshold; forced coolant temperature |
+| `coolant_warn_c`, `coolant_shutdown_c` | DM1 amber / red stop thresholds |
 
 `--profile 50hz|60hz` overrides `rated_rpm` to 1500 / 1800.
 
@@ -210,9 +221,7 @@ python main.py --bitrate 250000 --auto-start --load 60 --record run1.asc
 ## 11. Extending to a proprietary controller
 
 If the controller speaks a non-J1939 protocol, use `--mode monitor` to capture
-its expected frames, then add them under `custom_frames` in `config.json`
-(arbitration id, data, period) and send them alongside the J1939 set — or use
-`--mode replay` with a capture from a known-good engine.
+its frames, or use `--mode replay` with a capture from a known-good engine.
 
 ## 12. Files
 
@@ -223,7 +232,7 @@ genset_can_sim/
   main.py             CLI: sim / monitor / replay, TX scheduler, RX handling
   gui.py              tkinter GUI: engine presets, parameters, operator commands
   session.py          headless session the GUI drives (reuses main.py TX/RX)
-  engines/*.json      engine presets (EngineConfig fields + name/description)
+  engines/*.json      engine presets: one file = one preset, or a catalog (shared engine + presets list)
   config.json         engine + timing configuration
   sniff.py            aggregate what is on the bus, flag not-available signals
   bus_diag.py         PCAN-Basic bus probe (listen-only + TX/ACK)

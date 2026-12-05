@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 make_dbc.py — generate genset.dbc from the PGN/signal definitions.
 

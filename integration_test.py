@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """integration_test.py — TX/RX through python-can's virtual bus. No hardware."""
 from __future__ import annotations
 
